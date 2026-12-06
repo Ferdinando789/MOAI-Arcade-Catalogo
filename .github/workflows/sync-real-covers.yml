@@ -1,0 +1,39 @@
+name: Sincronizar capturas reales FBNeo
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-real-covers.yml'
+permissions:
+  contents: write
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar capturas reales y actualizar manifest
+        run: python3 scripts/sync_real_covers.py
+      - name: Verificar imágenes y referencias del catálogo
+        run: |
+          python3 - <<'PY'
+          import json,pathlib
+          j=json.loads(pathlib.Path('manifest.json').read_text())
+          covers=[g for g in j['games'] if 'image' in g]
+          assert len(covers)>=18, len(covers)
+          for game in covers:
+              assert pathlib.Path(game['image']).is_file(),game['filename']
+              assert pathlib.Path(game['image']).read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+          assert all('image' not in g for g in j['games'] if g['filename']=='neogeo.zip')
+          print('Capturas auténticas:',len(covers))
+          PY
+      - name: Publicar imágenes y manifiesto
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add covers manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Agregar capturas reales FBNeo por ROM y actualizar manifest'
+            git push
+          fi
