@@ -24,7 +24,7 @@ jobs:
           assert len(covers)>=18, len(covers)
           for game in covers:
               assert pathlib.Path(game['image']).is_file(),game['filename']
-              assert pathlib.Path(game['image']).read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+              assert pathlib.Path(game['image']).read_bytes()[:8].hex() == '89504e470d0a1a0a'
           assert all('image' not in g for g in j['games'] if g['filename']=='neogeo.zip')
           print('Capturas auténticas:',len(covers))
           PY
